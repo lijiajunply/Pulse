@@ -1,0 +1,14 @@
+{
+  "name": "pulse",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dashboard:dev": "pnpm --filter @pulse/dashboard dev",
+    "dashboard:build": "pnpm --filter @pulse/dashboard build",
+    "dashboard:preview": "pnpm --filter @pulse/dashboard preview",
+    "dashboard:typecheck": "pnpm --filter @pulse/dashboard typecheck",
+    "dashboard:lint": "pnpm --filter @pulse/dashboard lint",
+    "dashboard:format": "pnpm --filter @pulse/dashboard format",
+    "dashboard:format:check": "pnpm --filter @pulse/dashboard format:check"
+  }
+}
