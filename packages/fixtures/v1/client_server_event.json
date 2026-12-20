@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "batch_id": "6c6ac3f1-e5de-55d7-a764-4747471d37f0",
+  "sent_at": "2026-12-19T08:00:00Z",
+  "context": {
+    "sdk": {
+      "name": "pulse_flutter",
+      "version": "1.0.0"
+    },
+    "app": {
+      "version": "1.5.0",
+      "build": "128"
+    },
+    "device": {
+      "platform": "ios",
+      "os_version": "26",
+      "device_type": "phone",
+      "locale": "zh_CN"
+    },
+    "config_version": 12
+  },
+  "events": [
+    {
+      "event_id": "94f89d05-2208-523d-ae70-5c7f6f3b1b76",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 1,
+      "event": "post_created",
+      "type": "track",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "operation_id": "545de502-9670-5786-8264-1ece0043a265"
+      }
+    }
+  ]
+}

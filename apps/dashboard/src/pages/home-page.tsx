@@ -1,186 +1,368 @@
-import { useQuery } from '@tanstack/react-query'
-import {
-  Activity,
-  BarChart3,
-  CircleAlert,
-  CircleCheck,
-  Layers,
-  Palette,
-  RefreshCw,
-  Route,
-  Server,
-} from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router'
+import { Activity, ArrowRight, LogOut, Plus } from 'lucide-react'
+import { apiRequest } from '@/lib/api'
+import { useDevLogin, useLogout, useSession } from '@/lib/auth'
 import { checkHealth } from '@/lib/health'
+import { formatDateTime, friendlyError } from '@/lib/format'
+import type { DataResponse, ListResponse, Project, Workspace } from '@/lib/types'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 
-const STACKS = [
-  {
-    title: '前端基础',
-    icon: Layers,
-    description: 'React 19 · TypeScript · Vite 8',
-    detail: '严格类型检查、路径别名 @/*、开发代理与生产构建已配置。',
-  },
-  {
-    title: '组件与主题',
-    icon: Palette,
-    description: 'Tailwind CSS 4 · shadcn/ui (Radix)',
-    detail: 'CSS 变量主题、浅色/深色模式与基础组件已就绪。',
-  },
-  {
-    title: '数据与图表',
-    icon: BarChart3,
-    description: 'TanStack Query · TanStack Table · ECharts',
-    detail: '查询缓存、表格与可视化依赖已安装，等待业务模块接入。',
-  },
-  {
-    title: '路由与工程化',
-    icon: Route,
-    description: 'React Router · oxlint · Prettier · pnpm workspace',
-    detail: '预留 /p/:projectId 项目路由，统一 lint 与格式化配置。',
-  },
-]
+function LoginPanel() {
+  const [email, setEmail] = useState('dev@local.test')
+  const login = useDevLogin()
+  return (
+    <Card className="max-w-lg">
+      <CardHeader>
+        <CardTitle>管理会话</CardTitle>
+        <CardDescription>
+          管理 API 需要登录。生产环境使用独立 OIDC 会话；本地开发可使用仅限 development 的替代身份。
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(event) => {
+            event.preventDefault()
+            login.mutate(email)
+          }}
+        >
+          <Input
+            aria-label="开发账号邮箱"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="dev@local.test"
+            className="min-w-[220px] flex-1"
+          />
+          <Button type="submit" disabled={login.isPending || !email}>
+            {login.isPending ? '登录中…' : '本地开发登录'}
+          </Button>
+        </form>
+        {login.isError && (
+          <Alert variant="destructive">
+            <AlertTitle>登录不可用</AlertTitle>
+            <AlertDescription>{friendlyError(login.error)}</AlertDescription>
+          </Alert>
+        )}
+        <p className="text-xs text-muted-foreground">
+          本地替代身份仅在 APP_ENV=development/test 生效，生产环境配置会拒绝启用。
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
 
 export function HomePage() {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const session = useSession()
+  const logout = useLogout()
+  const authed = session.isSuccess && Boolean(session.data?.data)
+
   const healthQuery = useQuery({
     queryKey: ['system-health'],
     queryFn: ({ signal }) => checkHealth(signal),
     retry: false,
+    refetchInterval: 30_000,
   })
 
-  const health = healthQuery.data
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-  const proxyTarget = import.meta.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:8080'
+  const workspacesQuery = useQuery({
+    queryKey: ['workspaces'],
+    queryFn: ({ signal }) => apiRequest<ListResponse<Workspace>>('/workspaces', { signal }),
+    enabled: authed,
+  })
+  const projectsQuery = useQuery({
+    queryKey: ['projects'],
+    queryFn: ({ signal }) => apiRequest<ListResponse<Project>>('/projects', { signal }),
+    enabled: authed,
+  })
+
+  const [wsName, setWsName] = useState('')
+  const [wsSlug, setWsSlug] = useState('')
+  const createWorkspace = useMutation({
+    mutationFn: () =>
+      apiRequest<DataResponse<Workspace>>('/workspaces', {
+        method: 'POST',
+        body: { name: wsName, ...(wsSlug ? { slug: wsSlug } : {}) },
+      }),
+    onSuccess: async () => {
+      setWsName('')
+      setWsSlug('')
+      await queryClient.invalidateQueries({ queryKey: ['workspaces'] })
+    },
+  })
+
+  const [projectName, setProjectName] = useState('')
+  const [projectSlug, setProjectSlug] = useState('')
+  const [workspaceId, setWorkspaceId] = useState('')
+  const [template, setTemplate] = useState<'general' | 'utility' | 'community'>('general')
+  const [catalogTemplate, setCatalogTemplate] = useState<'lumaris' | 'marketours'>('lumaris')
+  const [timezone, setTimezone] = useState('Asia/Shanghai')
+
+  const createProject = useMutation({
+    mutationFn: () =>
+      apiRequest<DataResponse<Project>>('/projects', {
+        method: 'POST',
+        body: {
+          workspace_id: workspaceId,
+          name: projectName,
+          ...(projectSlug ? { slug: projectSlug } : {}),
+          template,
+          catalog_template: catalogTemplate,
+          timezone,
+        },
+      }),
+    onSuccess: async (created) => {
+      await queryClient.invalidateQueries({ queryKey: ['projects'] })
+      navigate(`/p/${created.data.id}/setup`)
+    },
+  })
+
+  const workspaces = workspacesQuery.data?.data ?? []
+  const projects = projectsQuery.data?.data ?? []
+
+  const submitWorkspace = (event: FormEvent) => {
+    event.preventDefault()
+    if (wsName.trim()) createWorkspace.mutate()
+  }
+  const submitProject = (event: FormEvent) => {
+    event.preventDefault()
+    if (projectName.trim() && workspaceId) createProject.mutate()
+  }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <section className="space-y-3">
         <p className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
           Pulse Analytics
         </p>
         <h1 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">
-          管理后台基础配置
+          工作空间与项目
         </h1>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          前端工程已按设计文档完成基础配置。本页仅用于验证开发环境与后端连通性，不展示任何业务数据。
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          按工作空间、项目、应用与环境隔离采集与查询。所有统计按事件发生时间（UTC
+          存储、项目时区展示）计算。
         </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">API：{import.meta.env.VITE_API_BASE_URL || '/api/v1'}</Badge>
+          <Badge variant={healthQuery.data?.state === 'ready' ? 'default' : 'destructive'}>
+            {healthQuery.isPending
+              ? '探测中…'
+              : healthQuery.data?.state === 'ready'
+                ? `服务就绪${healthQuery.data.env ? ` · ${healthQuery.data.env}` : ''}`
+                : healthQuery.data?.detail || '未连接'}
+          </Badge>
+        </div>
       </section>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2">
-                <Server className="size-4 text-muted-foreground" aria-hidden="true" />
-                后端连通性
-              </CardTitle>
-              <CardDescription>
-                通过 Vite 开发代理请求 GET /readyz 检查 API 与数据库状态
-              </CardDescription>
+      {!authed && session.isPending && <Skeleton className="h-40 w-full max-w-lg" />}
+      {!authed && !session.isPending && <LoginPanel />}
+
+      {authed && (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm">
+              <Activity className="size-4 text-muted-foreground" aria-hidden="true" />
+              当前账号：{session.data?.data.email}
             </div>
-            <HealthBadge state={health?.state} loading={healthQuery.isPending} />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => logout.mutate()}
+              disabled={logout.isPending}
+            >
+              <LogOut aria-hidden="true" />
+              退出
+            </Button>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {healthQuery.isPending ? (
-            <div className="space-y-2" aria-label="正在检测后端状态">
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
-          ) : (
-            <HealthDetail
-              state={health?.state}
-              detail={health && health.state !== 'ready' ? health.detail : undefined}
-              env={health && health.state === 'ready' ? health.env : undefined}
-            />
-          )}
 
-          <dl className="grid gap-2 rounded-lg border bg-muted/40 p-3 text-xs sm:grid-cols-2">
-            <div className="space-y-0.5">
-              <dt className="text-muted-foreground">管理 API 基地址</dt>
-              <dd className="font-mono break-all">{apiBaseUrl}</dd>
+          <section className="space-y-3">
+            <h2 className="font-heading text-lg font-semibold">已授权项目</h2>
+            {projectsQuery.isPending && <Skeleton className="h-24 w-full" />}
+            {projectsQuery.isError && (
+              <Alert variant="destructive">
+                <AlertTitle>项目列表加载失败</AlertTitle>
+                <AlertDescription>{friendlyError(projectsQuery.error)}</AlertDescription>
+              </Alert>
+            )}
+            {projectsQuery.isSuccess && projects.length === 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>还没有项目</CardTitle>
+                  <CardDescription>先创建工作空间，再创建项目并进入接入向导。</CardDescription>
+                </CardHeader>
+              </Card>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {projects.map((project) => (
+                <Card key={project.id} size="sm">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      {project.name}
+                      {project.status === 'disabled' && <Badge variant="destructive">已停止</Badge>}
+                    </CardTitle>
+                    <CardDescription>
+                      {project.slug} · 模板 {project.template} · {project.catalog_template}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant="outline">时区 {project.timezone}</Badge>
+                      <Badge variant="outline">身份 {project.identity_mode}</Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      创建于 {formatDateTime(project.created_at)}
+                    </p>
+                    <Button asChild size="sm">
+                      <Link to={`/p/${project.id}/overview`}>
+                        进入项目
+                        <ArrowRight aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
             </div>
-            <div className="space-y-0.5">
-              <dt className="text-muted-foreground">开发代理目标</dt>
-              <dd className="font-mono break-all">{proxyTarget}</dd>
-            </div>
-          </dl>
+          </section>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void healthQuery.refetch()}
-            disabled={healthQuery.isFetching}
-          >
-            <RefreshCw
-              className={healthQuery.isFetching ? 'animate-spin' : undefined}
-              aria-hidden="true"
-            />
-            重新检测
-          </Button>
-        </CardContent>
-      </Card>
-
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Activity className="size-4 text-muted-foreground" aria-hidden="true" />
-          <h2 className="text-sm font-medium">已配置能力</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {STACKS.map((stack) => (
-            <Card key={stack.title} size="sm">
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
               <CardHeader>
-                <div className="flex items-center gap-2">
-                  <stack.icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  <CardTitle>{stack.title}</CardTitle>
-                </div>
-                <CardDescription>{stack.description}</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="size-4" aria-hidden="true" />
+                  创建工作空间
+                </CardTitle>
+                <CardDescription>工作空间所有者或管理员可创建项目与成员。</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm leading-6 text-muted-foreground">{stack.detail}</p>
+                <form className="space-y-3" onSubmit={submitWorkspace}>
+                  <Input
+                    aria-label="工作空间名称"
+                    placeholder="工作空间名称"
+                    value={wsName}
+                    onChange={(event) => setWsName(event.target.value)}
+                  />
+                  <Input
+                    aria-label="工作空间 slug（可选）"
+                    placeholder="slug（可选，小写字母/数字/-）"
+                    value={wsSlug}
+                    onChange={(event) => setWsSlug(event.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={createWorkspace.isPending || !wsName.trim()}
+                  >
+                    创建工作空间
+                  </Button>
+                  {createWorkspace.isError && (
+                    <p className="text-xs text-destructive">
+                      {friendlyError(createWorkspace.error)}
+                    </p>
+                  )}
+                </form>
               </CardContent>
             </Card>
-          ))}
-        </div>
-      </section>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="size-4" aria-hidden="true" />
+                  创建项目
+                </CardTitle>
+                <CardDescription>
+                  自动初始化事件定义、development 与 production 环境。
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form className="space-y-3" onSubmit={submitProject}>
+                  <Select value={workspaceId} onValueChange={setWorkspaceId}>
+                    <SelectTrigger aria-label="选择工作空间">
+                      <SelectValue placeholder="选择工作空间" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {workspaces.map((ws) => (
+                        <SelectItem key={ws.id} value={ws.id}>
+                          {ws.name}（{ws.slug}）
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    aria-label="项目名称"
+                    placeholder="项目名称"
+                    value={projectName}
+                    onChange={(event) => setProjectName(event.target.value)}
+                  />
+                  <Input
+                    aria-label="项目 slug（可选）"
+                    placeholder="slug（可选）"
+                    value={projectSlug}
+                    onChange={(event) => setProjectSlug(event.target.value)}
+                  />
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Select
+                      value={template}
+                      onValueChange={(value) => setTemplate(value as typeof template)}
+                    >
+                      <SelectTrigger aria-label="项目模板">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="general">通用模板</SelectItem>
+                        <SelectItem value="utility">工具模板</SelectItem>
+                        <SelectItem value="community">社区模板</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={catalogTemplate}
+                      onValueChange={(value) => setCatalogTemplate(value as typeof catalogTemplate)}
+                    >
+                      <SelectTrigger aria-label="事件目录模板">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="lumaris">光序（lumaris）</SelectItem>
+                        <SelectItem value="marketours">MarketOurs</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Input
+                    aria-label="项目时区"
+                    placeholder="Asia/Shanghai"
+                    value={timezone}
+                    onChange={(event) => setTimezone(event.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={createProject.isPending || !projectName.trim() || !workspaceId}
+                  >
+                    创建项目并进入接入
+                  </Button>
+                  {createProject.isError && (
+                    <p className="text-xs text-destructive">{friendlyError(createProject.error)}</p>
+                  )}
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
-  )
-}
-
-function HealthBadge({ state, loading }: { state?: string; loading?: boolean }) {
-  if (loading) {
-    return <Badge variant="outline">检测中…</Badge>
-  }
-  if (state === 'ready') {
-    return (
-      <Badge>
-        <CircleCheck aria-hidden="true" />
-        已就绪
-      </Badge>
-    )
-  }
-  return (
-    <Badge variant="destructive">
-      <CircleAlert aria-hidden="true" />
-      {state === 'not-ready' ? '数据库不可用' : '未连接'}
-    </Badge>
-  )
-}
-
-function HealthDetail({ state, detail, env }: { state?: string; detail?: string; env?: string }) {
-  if (state === 'ready') {
-    return (
-      <p className="text-sm leading-6 text-muted-foreground">
-        API 与数据库均可用{env ? `（环境：${env}）` : ''}。Vite 代理转发正常。
-      </p>
-    )
-  }
-  return (
-    <p className="text-sm leading-6 text-muted-foreground">
-      {detail || '后端尚未响应。'}
-      {state !== 'not-ready' && ' 启动 Go API 后点击“重新检测”。'}
-    </p>
   )
 }

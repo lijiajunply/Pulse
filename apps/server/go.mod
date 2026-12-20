@@ -3,8 +3,8 @@ module pulse/apps/server
 go 1.27.4
 
 require (
-	github.com/gin-contrib/cors v1.7.12
 	github.com/gin-gonic/gin v1.12.0
+	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.12.0
 	github.com/joho/godotenv v1.5.1
 	github.com/pressly/goose/v3 v3.30.2

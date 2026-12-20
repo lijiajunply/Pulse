@@ -1,0 +1,62 @@
+Pulse P0 verification 2026-12-20T16:02:51Z
+--- toolchain ---
+go version go1.27.4 darwin/arm64
+v24.14.1
+12.26.0
+Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on "macos_arm64"
+Flutter 3.47.9 • channel [user-branch] • https://github.com/flutter/flutter.git
+Framework • revision c197ca5199 (7 weeks ago) • 2026-10-29 10:10:20 -0400
+--- fresh database migration ---
+2026/12/21 00:02:52 OK   00001_init.sql (39.79ms)
+2026/12/21 00:02:52 goose: successfully migrated database to version: 1
+exit=0
+2026/12/21 00:02:52 goose: no migrations to run. current version: 1
+repeat_exit=0
+--- codegen check ---
+codegen ok (d066d33a6073)
+exit=0
+--- schema fixture check (TS/JS) ---
+fixtures ok: 15 cases, catalog 1.0.0
+exit=0
+--- dart fixture check ---
+dart fixtures ok: 15 cases, catalog 1.0.0
+exit=0
+--- go build/vet/test ---
+ok  	pulse/apps/server/internal/config	(cached)
+ok  	pulse/apps/server/internal/iam	(cached)
+ok  	pulse/apps/server/internal/ingest	(cached)
+ok  	pulse/apps/server/internal/registry	(cached)
+exit=0
+--- go integration ---
+=== RUN   TestP0Pipeline
+--- PASS: TestP0Pipeline (0.09s)
+=== RUN   TestIngestProtocolBoundaries
+--- PASS: TestIngestProtocolBoundaries (0.02s)
+=== RUN   TestPublishedConfigDisablesLateEvents
+--- PASS: TestPublishedConfigDisablesLateEvents (0.02s)
+PASS
+ok  	pulse/apps/server/internal/integration	0.483s
+exit=0
+--- flutter analyze/test ---
+Analyzing flutter...                                            
+No issues found! (ran in 1.6s)
+00:00 +6: 活动计时使用单调时钟并封顶 600000ms
+00:00 +7: 审计与 ID 生成
+00:00 +8: 客户端端到端：同意后拉取配置、入队、flush 发送与撤回
+00:00 +9: All tests passed!
+exit=0
+--- dashboard ---
+$ pnpm --filter @pulse/dashboard typecheck
+$ tsc -b --pretty
+typecheck_exit=0
+src/pages/project/live-page.tsx:53:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/project/overview-page.tsx:60:50: warning react-hooks(exhaustive-deps): React Hook useMemo has unnecessary dependency: refreshKey help: Either include it or remove the dependency array.
+src/pages/project/config-page.tsx:65:7: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+lint_exit=0
+Checking formatting...
+All matched files use Prettier code style!
+format_exit=0
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 419ms
+build_exit=0

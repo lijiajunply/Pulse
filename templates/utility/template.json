@@ -1,0 +1,56 @@
+{
+  "name": "工具模板（光序）",
+  "version": 1,
+  "description": "突出课表、登录、导入、提醒、付款码与功能入口。",
+  "catalog_template": "lumaris",
+  "required_events": [
+    "schedule_ready",
+    "course_import_completed",
+    "course_reminder_changed",
+    "payment_qr_ready"
+  ],
+  "highlights": [
+    {
+      "label": "课表可用",
+      "events": [
+        "schedule_ready"
+      ]
+    },
+    {
+      "label": "登录完成",
+      "events": [
+        "login_completed"
+      ]
+    },
+    {
+      "label": "课程导入",
+      "events": [
+        "course_import_completed"
+      ]
+    },
+    {
+      "label": "课程提醒",
+      "events": [
+        "course_reminder_changed"
+      ]
+    },
+    {
+      "label": "付款码",
+      "events": [
+        "payment_qr_ready",
+        "payment_qr_failed"
+      ],
+      "note": "P0 仅展示已知终态比例，缺少请求分母"
+    },
+    {
+      "label": "功能入口",
+      "events": [
+        "action_completed"
+      ]
+    }
+  ],
+  "metric_definitions": {
+    "schedule_ready_rate": "schedule_ready 且 has_courses=true 的去重实例 / 活跃实例",
+    "payment_known_terminal_rate": "payment_qr_ready / (payment_qr_ready + payment_qr_failed)"
+  }
+}

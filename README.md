@@ -6,7 +6,9 @@
 - [技术设计](docs/pulse-analytics/design.md)
 - [分阶段实施计划](docs/pulse-analytics/plan.md)
 
-当前仓库只完成了项目骨架与开发环境配置，采集契约、权限、分析模块尚未实现。
+当前仓库已完成 P0 基础闭环：v1 契约/夹具/三端校验器、Go 服务与 PostgreSQL 迁移、管理 API 与权限、采集/去重/聚合/删除流程、Flutter SDK 核心、以及 Dashboard 项目页。
+
+已实现范围与证据见 [测试规程](docs/pulse-analytics/test.md) 与 `docs/pulse-analytics/evidence/`。P1 核心也已补充：浏览器 SDK、身份关联 API、可信事实 outbox 参考实现、结构化趋势/漏斗/留存 API、保存分析、聚合导出与 Dashboard 分析页面；P2 高级路径/分群/拖拽看板与真实业务仓库接入/生产演练按任务清单继续推进。
 
 ## 目录结构
 
@@ -47,7 +49,7 @@ Makefile              常用命令入口
 
 | 工具 | 版本 | 说明 |
 |---|---|---|
-| Go | 1.26+ | `go version` |
+| Go | 1.27.4+ | `go version`（与 `apps/server/go.mod` 一致） |
 | Node.js | 24+ | `node -v` |
 | pnpm | 12+ | `pnpm -v` |
 | Postgres | 18 | 本机 Homebrew 或 docker compose 二选一 |
@@ -129,6 +131,42 @@ Dashboard 环境变量见 [apps/dashboard/.env.example](apps/dashboard/.env.exam
 | `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8080` | Vite 开发服务器代理目标（仅开发环境） |
 
 前端详细配置与目录说明见 [apps/dashboard/README.md](apps/dashboard/README.md)。
+
+## 验证与校验
+
+```bash
+# 服务端
+cd apps/server && GOTOOLCHAIN=local go build ./... && go vet ./... && go test ./...
+
+# 数据库迁移与集成测试（使用临时/本机开发库，禁止生产库）
+cd apps/server
+go run ./cmd/migrate -dir migrations up
+PULSE_INTEGRATION=1 go test ./internal/integration -count=1 -v
+
+# 协议夹具三端一致性与生成物漂移
+cd apps/server && go test ./internal/registry
+node packages/schema/scripts/check-fixtures.mjs
+dart run sdks/flutter/tool/check_fixtures.dart
+node packages/codegen/generate.mjs --check
+
+# Flutter SDK
+cd sdks/flutter && flutter analyze && flutter test
+
+# 浏览器 SDK
+node --test sdks/javascript/test/*.test.mjs
+
+# Dashboard
+pnpm dashboard:typecheck && pnpm dashboard:lint && pnpm dashboard:format:check && pnpm dashboard:build
+```
+
+### 已实现能力概览
+
+- **协议与目录**：`packages/protocol/openapi.yaml`、`packages/schema/catalog.json`、`packages/fixtures/v1/`、`packages/codegen/`；Go/TypeScript/Dart 三端校验结果一致。
+- **服务端**：`/v1/batch`、`/v1/capture`、`/v1/config`（ETag/304）、`/v1/privacy/{enroll,delete,status}`；管理 API 覆盖工作空间/项目/应用/环境/Key/成员/字典/配置发布回滚/概览/实时/质量/性能/版本/删除/审计；事务去重与 `id_conflict`；Worker 聚合、删除状态机与保留清理；就绪探针检查迁移版本。
+- **Flutter SDK**：`sdks/flutter` 提供 `Pulse.initialize` 幂等入口、授权状态机、SQLite 队列与租约、可靠发送（重试/退避/拆批/限流/暂停/逐条回执）、配置收窄与采样、会话/页面语义、独立删除入口。
+- **Dashboard**：登录与会话、工作空间/项目创建、`/p/:projectId/{setup,overview,live,events,quality,config,performance,versions,insights,funnels,retention,dashboards,settings}`；项目/环境/应用筛选常驻，图表与表格显示时区、样本量、数据水位与缺数据状态。
+- **P1 核心**：`sdks/javascript/` 浏览器 SDK（IndexedDB 队列、多 Tab 撤回同步、可见路由、曝光计时、sendBeacon 不确认）；`/v1/identities/{link,unlink}` 与 `internal/outbox` 事务内 outbox/投递参考实现；`/insights/{trends,breakdown,funnels,retention,paths}`、分群、保存分析/看板/聚合导出 API。
+- **P2/G 核心**：路径分析（连续节点折叠、深度 5/上限 10、低频并入其他、最后观察点）、分群 CRUD/动态评估、可拖拽看板布局（服务端布局校验 + 键盘排序 + 表格替代）、告警规则（拒绝率/聚合落后/存储使用，连续窗口/冷却/恢复）、`/capacity` 容量指标、`deploy/scripts/{backup,restore,drill}.sh` 与 `cmd/recovery` 恢复闸门/删除清单重放。
 
 ## 常用命令
 

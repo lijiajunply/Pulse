@@ -1,0 +1,15 @@
+{
+  "name": "@pulse/javascript",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pulse v1 analytics SDK for browsers (consent-gated, IndexedDB queue, multi-tab safe).",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./validator": "./src/validator.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

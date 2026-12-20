@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pulse IndexedDB browser regression</title>
+  </head>
+  <body>
+    <pre id="result">INDEXEDDB_TESTS_RUNNING</pre>
+    <script>
+      window.addEventListener('error', (event) => {
+        const el = document.getElementById('result')
+        if (el && el.textContent === 'INDEXEDDB_TESTS_RUNNING') el.textContent = 'INDEXEDDB_TESTS_FAIL ' + (event.message || 'script error')
+      })
+      window.addEventListener('unhandledrejection', (event) => {
+        const el = document.getElementById('result')
+        if (el && el.textContent === 'INDEXEDDB_TESTS_RUNNING') el.textContent = 'INDEXEDDB_TESTS_FAIL ' + String(event.reason)
+      })
+    </script>
+    <script type="module" src="./browser-indexeddb-check.js"></script>
+  </body>
+</html>

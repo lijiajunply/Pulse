@@ -1,0 +1,559 @@
+openapi: 3.1.0
+info:
+  title: Pulse Analytics API
+  version: 1.0.0
+  description: |
+    通用产品分析平台管理 API（/api/v1）与采集 API（/v1）契约。
+    - 采集凭证仅通过请求头传递，禁止进入 URL。
+    - 管理 API 使用独立会话；跨项目对象统一返回 404。
+    - 未知字段与敏感字段一律拒绝，不落库、不写原文日志。
+servers:
+  - url: http://localhost:8080
+    description: 本地开发
+tags:
+  - name: ingest
+  - name: config
+  - name: privacy
+  - name: management
+  - name: analytics
+paths:
+  /healthz:
+    get:
+      summary: 存活探针
+      responses:
+        '200': { description: 进程存活, content: { application/json: { schema: { type: object, properties: { status: { type: string, const: ok } } } } } }
+  /readyz:
+    get:
+      summary: 就绪探针（数据库与迁移版本）
+      responses:
+        '200':
+          description: 可接收请求
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ready }
+                  env: { type: string }
+                  migration_version: { type: integer }
+        '503':
+          description: 数据库不可达或迁移未完成
+          content: { application/json: { schema: { $ref: '#/components/schemas/Readiness' } } }
+  /v1/batch:
+    post:
+      tags: [ingest]
+      summary: 批量采集（1–100 条，支持 gzip）
+      security: [{ PulseKey: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ContentEncoding'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Batch' }
+      responses:
+        '200':
+          description: 事务已提交，逐条确认
+          content: { application/json: { schema: { $ref: '#/components/schemas/BatchResponse' } } }
+        '400': { $ref: '#/components/responses/RequestError' }
+        '401': { $ref: '#/components/responses/RequestError' }
+        '413': { $ref: '#/components/responses/RequestError' }
+        '415': { $ref: '#/components/responses/RequestError' }
+        '422': { $ref: '#/components/responses/RequestError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/RequestError' }
+  /v1/capture:
+    post:
+      tags: [ingest]
+      summary: 单事件采集（与 batch 语义相同，仅允许 events 长度为 1）
+      security: [{ PulseKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Batch' }
+      responses:
+        '200':
+          description: 逐条确认
+          content: { application/json: { schema: { $ref: '#/components/schemas/BatchResponse' } } }
+        '422': { $ref: '#/components/responses/RequestError' }
+  /v1/config:
+    get:
+      tags: [config]
+      summary: 获取生效配置快照
+      security: [{ PulseKey: [] }]
+      parameters:
+        - name: If-None-Match
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: 生效配置（revision=0 表示内置最小集合）
+          headers:
+            ETag: { schema: { type: string } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/ConfigSnapshot' } } }
+        '304': { description: 继续使用本地缓存 }
+        '401': { $ref: '#/components/responses/RequestError' }
+  /v1/privacy/enroll:
+    post:
+      tags: [privacy]
+      summary: 登记安装并绑定随机删除凭证的验证值
+      security: [{ PulseKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anonymous_id, delete_token]
+              additionalProperties: false
+              properties:
+                anonymous_id: { type: string, format: uuid }
+                delete_token: { type: string, minLength: 8, maxLength: 256 }
+      responses:
+        '201': { description: 已绑定安装 }
+        '200': { description: 重复同一绑定 }
+        '409': { $ref: '#/components/responses/RequestError' }
+  /v1/privacy/delete:
+    post:
+      tags: [privacy]
+      summary: 主动请求删除；返回不透明回执，重复请求幂等
+      security: [{ PulseKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [anonymous_id, delete_token]
+              additionalProperties: false
+              properties:
+                anonymous_id: { type: string, format: uuid }
+                delete_token: { type: string }
+      responses:
+        '202':
+          description: 已受理
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receipt, stage]
+                properties:
+                  receipt: { type: string }
+                  stage: { type: string, enum: [requested, verified, blocked, purging, recomputing, completed] }
+        '403': { $ref: '#/components/responses/RequestError' }
+  /v1/privacy/status:
+    get:
+      tags: [privacy]
+      summary: 查询删除进度（仅阶段与完成时间）
+      parameters:
+        - name: X-Pulse-Receipt
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 删除阶段
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stage]
+                properties:
+                  stage: { type: string, enum: [requested, verified, blocked, purging, recomputing, completed] }
+                  completed_at: { type: string, format: date-time }
+        '404': { $ref: '#/components/responses/RequestError' }
+  /api/v1/auth/dev-login:
+    post:
+      tags: [management]
+      summary: 本地开发替代身份登录（仅 development/test 可用）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                display_name: { type: string }
+      responses:
+        '200':
+          description: 写入 HttpOnly 会话 Cookie 与 CSRF Cookie
+          content: { application/json: { schema: { type: object } } }
+  /api/v1/workspaces:
+    get:
+      tags: [management]
+      summary: 当前账号可进入的工作空间
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: 稳定游标列表 }
+    post:
+      tags: [management]
+      summary: 创建工作空间
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses:
+        '201': { description: 已创建 }
+  /api/v1/projects:
+    get:
+      tags: [management]
+      summary: 当前账号获授权的项目列表
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/Cursor' }, { $ref: '#/components/parameters/Limit' }]
+      responses:
+        '200': { description: 仅返回可访问项目 }
+    post:
+      tags: [management]
+      summary: 创建项目（初始化定义、默认 development/production 环境）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspace_id, name]
+              properties:
+                workspace_id: { type: string, format: uuid }
+                name: { type: string }
+                slug: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,63}$' }
+                template: { type: string, enum: [general, utility, community] }
+                catalog_template: { type: string, enum: [lumaris, marketours] }
+                timezone: { type: string, default: Asia/Shanghai }
+      responses:
+        '201': { description: 已创建 }
+        '409': { $ref: '#/components/responses/RequestError' }
+        '422': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 项目详情
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses:
+        '200': { description: 项目 }
+        '404': { $ref: '#/components/responses/RequestError' }
+    patch:
+      tags: [management]
+      summary: 更新项目名称、时区、状态或模板（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses:
+        '200': { description: 已更新 }
+        '403': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}/apps:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 应用列表
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '200': { description: 列表 } }
+    post:
+      tags: [management]
+      summary: 创建应用并绑定现有环境
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '201': { description: 已创建 } }
+  /api/v1/projects/{projectId}/environments:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 环境列表
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '200': { description: 列表 } }
+    post:
+      tags: [management]
+      summary: 创建环境
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '201': { description: 已创建 } }
+  /api/v1/projects/{projectId}/keys:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 凭据元数据列表（不返回明文与摘要）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '200': { description: 列表 } }
+    post:
+      tags: [management]
+      summary: 创建绑定项目/应用/环境/来源的采集 Key（明文仅展示一次）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '201': { description: 已创建 } }
+  /api/v1/projects/{projectId}/keys/{keyId}/revoke:
+    post:
+      tags: [management]
+      summary: 吊销 Key（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - { name: keyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: 已吊销 } }
+  /api/v1/projects/{projectId}/members:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 项目成员
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '200': { description: 列表 } }
+    post:
+      tags: [management]
+      summary: 添加/更新项目成员（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '201': { description: 已添加 } }
+  /api/v1/projects/{projectId}/audit-logs:
+    get:
+      tags: [management]
+      summary: 项目审计日志（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses: { '200': { description: 审计列表 } }
+  /api/v1/projects/{projectId}/usage:
+    get:
+      tags: [management]
+      summary: 项目用量
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+      responses: { '200': { description: 用量 } }
+  /api/v1/projects/{projectId}/definitions:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 事件字典与版本
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses: { '200': { description: 定义列表 } }
+    post:
+      tags: [management]
+      summary: 发布新事件定义版本（不可原地修改语义）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      responses:
+        '201': { description: 已创建 }
+        '409': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}/config:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [management]
+      summary: 配置草稿
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - { name: application_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: environment_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses: { '200': { description: 草稿与 ETag } }
+    put:
+      tags: [management]
+      summary: 保存配置草稿（If-Match 并发控制）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - { name: application_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: environment_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 已保存 }
+        '409': { $ref: '#/components/responses/RequestError' }
+        '428': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}/config/publish:
+    post:
+      tags: [management]
+      summary: 发布草稿为不可变配置版本（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+      responses: { '201': { description: 新版本 } }
+  /api/v1/projects/{projectId}/config/rollback:
+    post:
+      tags: [management]
+      summary: 从历史版本创建更高 revision 的回滚版本（需项目管理员）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+      responses: { '201': { description: 新版本 } }
+  /api/v1/projects/{projectId}/overview:
+    get:
+      tags: [analytics]
+      summary: 基础概览（DAU/WAU/MAU、新增、版本、平台、功能、质量、性能）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - { name: environment_id, in: query, schema: { type: string, format: uuid } }
+        - { name: application_id, in: query, schema: { type: string, format: uuid } }
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 带 as_of、timezone、sample_size、warnings 的概览数据
+        '422': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}/events/live:
+    get:
+      tags: [analytics]
+      summary: 实时事件（默认近 15 分钟、最长 24 小时、游标轮询）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - { name: environment_id, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        '200': { description: 脱敏明细 }
+        '403': { $ref: '#/components/responses/RequestError' }
+  /api/v1/projects/{projectId}/quality:
+    get:
+      tags: [analytics]
+      summary: 质量统计（接收、重复、拒绝、延迟）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/EnvironmentId' }]
+      responses: { '200': { description: 质量数据 } }
+  /api/v1/projects/{projectId}/performance:
+    get:
+      tags: [analytics]
+      summary: 性能分位数（精确 P50/P95，按版本与来源分组）
+      security: [{ cookieAuth: [], csrfHeader: [] }]
+      parameters: [{ $ref: '#/components/parameters/ProjectId' }, { $ref: '#/components/parameters/EnvironmentId' }]
+      responses: { '200': { description: 性能数据 } }
+components:
+  securitySchemes:
+    PulseKey:
+      type: apiKey
+      in: header
+      name: X-Pulse-Key
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: pulse_admin
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  parameters:
+    ProjectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    EnvironmentId: { name: environment_id, in: query, schema: { type: string, format: uuid } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    ContentEncoding: { name: Content-Encoding, in: header, schema: { type: string, enum: [identity, gzip] } }
+  responses:
+    RequestError:
+      description: 统一安全错误结构
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    RateLimited:
+      description: 超过限流
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        request_id: { type: string }
+        message: { type: string }
+        field: { type: string }
+    Readiness:
+      type: object
+      properties:
+        status: { type: string }
+        db: { type: string }
+        migration: { type: string }
+    Batch:
+      type: object
+      additionalProperties: false
+      required: [schema_version, batch_id, sent_at, context, events]
+      properties:
+        schema_version: { type: integer, const: 1 }
+        batch_id: { type: string, format: uuid }
+        sent_at: { type: string, format: date-time }
+        context: { $ref: '#/components/schemas/EventContext' }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Event' }
+    EventContext:
+      type: object
+      additionalProperties: false
+      required: [sdk, app]
+      properties:
+        sdk:
+          type: object
+          additionalProperties: false
+          required: [name, version]
+          properties:
+            name: { type: string, enum: [pulse_flutter, pulse_web, pulse_http] }
+            version: { type: string, maxLength: 32 }
+        app:
+          type: object
+          additionalProperties: false
+          required: [version, build]
+          properties:
+            version: { type: string, maxLength: 32 }
+            build: { type: string, maxLength: 32 }
+        device:
+          type: object
+          additionalProperties: false
+          required: [platform]
+          description: 客户端必填；服务端必须省略
+          properties:
+            platform: { type: string, enum: [ios, android, macos, windows, linux, web] }
+            os_version: { type: string, maxLength: 32 }
+            device_type: { type: string, enum: [phone, tablet, desktop, other] }
+            locale: { type: string, enum: [zh_CN, zh_TW, en_US, en_GB, ja_JP, ko_KR, fr_FR, de_DE] }
+        config_version: { type: integer, minimum: 0, description: 客户端必填；服务端必须省略 }
+    Event:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_version, event, type, occurred_at]
+      properties:
+        event_id: { type: string, format: uuid }
+        event_version: { type: integer, minimum: 1 }
+        anonymous_id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        sequence: { type: integer, minimum: 0 }
+        subject_ref: { type: string, description: 服务端可信主体引用 }
+        event: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+        type: { type: string, enum: [lifecycle, page, track, exposure, performance, error] }
+        occurred_at: { type: string, format: date-time }
+        properties:
+          type: object
+          maxProperties: 30
+          description: 仅允许事件目录已声明的布尔、有限数字、枚举或随机 UUID 属性
+          additionalProperties:
+            type: [boolean, number, string]
+    BatchResponse:
+      type: object
+      required: [batch_id, accepted, duplicated, rejected, results]
+      properties:
+        batch_id: { type: string, format: uuid }
+        accepted: { type: integer }
+        duplicated: { type: integer }
+        rejected: { type: integer }
+        results:
+          type: array
+          items:
+            type: object
+            required: [index, status]
+            properties:
+              index: { type: integer }
+              event_id: { type: string, format: uuid }
+              status: { type: string, enum: [accepted, duplicated, rejected] }
+              reason:
+                type: string
+                enum: [invalid_json, invalid_schema_version, unsupported_version, invalid_field, unknown_event, missing_property,
+                  invalid_type, invalid_enum, invalid_range, forbidden_field, invalid_time, disabled, deleted_subject, id_conflict,
+                  invalid_event_id, too_many_properties, invalid_source, batch_too_large, batch_too_many_events, empty_batch,
+                  event_too_large, invalid_proof]
+              field: { type: string }
+    ConfigSnapshot:
+      type: object
+      required: [revision, enabled, ttl_seconds, flush_interval_seconds, batch_size, events]
+      properties:
+        revision: { type: integer }
+        enabled: { type: boolean }
+        ttl_seconds: { type: integer }
+        flush_interval_seconds: { type: integer }
+        batch_size: { type: integer }
+        events:
+          type: object
+          additionalProperties:
+            type: object
+            required: [enabled, sample_rate]
+            properties:
+              enabled: { type: boolean }
+              sample_rate: { type: number, minimum: 0, maximum: 1 }

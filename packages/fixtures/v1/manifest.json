@@ -1,0 +1,337 @@
+{
+  "catalog_version": "1.0.0",
+  "now": "2026-12-19T08:00:10Z",
+  "fixtures": [
+    {
+      "name": "valid_batch",
+      "file": "valid_batch.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 0,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mixed_batch",
+      "file": "mixed_batch.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 5,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          },
+          {
+            "index": 1,
+            "status": "rejected",
+            "reason": "unknown_event",
+            "field": "event"
+          },
+          {
+            "index": 2,
+            "status": "rejected",
+            "reason": "missing_property",
+            "field": "launch_type"
+          },
+          {
+            "index": 3,
+            "status": "rejected",
+            "reason": "invalid_enum",
+            "field": "entry_source"
+          },
+          {
+            "index": 4,
+            "status": "rejected",
+            "reason": "forbidden_field",
+            "field": "email"
+          },
+          {
+            "index": 5,
+            "status": "rejected",
+            "reason": "invalid_type",
+            "field": "duration_ms"
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_in_batch",
+      "file": "duplicate_in_batch.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 1,
+        "rejected": 0,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          },
+          {
+            "index": 1,
+            "status": "duplicated"
+          }
+        ]
+      }
+    },
+    {
+      "name": "id_conflict",
+      "file": "id_conflict.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          },
+          {
+            "index": 1,
+            "status": "rejected",
+            "reason": "id_conflict"
+          }
+        ]
+      }
+    },
+    {
+      "name": "time_bounds",
+      "file": "time_bounds.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 2,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "invalid_time",
+            "field": "occurred_at"
+          },
+          {
+            "index": 1,
+            "status": "rejected",
+            "reason": "invalid_time",
+            "field": "occurred_at"
+          },
+          {
+            "index": 2,
+            "status": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown_fields_envelope",
+      "file": "unknown_fields_envelope.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 422,
+        "code": "forbidden_field",
+        "field": "project_id"
+      }
+    },
+    {
+      "name": "sensitive_fields",
+      "file": "sensitive_fields.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "forbidden_field",
+            "field": "password"
+          }
+        ]
+      }
+    },
+    {
+      "name": "event_too_large",
+      "file": "event_too_large.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "event_too_large"
+          }
+        ]
+      }
+    },
+    {
+      "name": "disabled_event",
+      "file": "disabled_event.json",
+      "project": "lumaris",
+      "source": "client",
+      "disabled": [
+        "app_startup_completed"
+      ],
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "disabled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleted_subject",
+      "file": "deleted_subject.json",
+      "project": "lumaris",
+      "source": "client",
+      "deleted_subjects": [
+        "5a1dfb69-f778-5a6f-937d-88a8c09d7dc5"
+      ],
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "deleted_subject"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported_version",
+      "file": "unsupported_version.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "unsupported_version",
+            "field": "event_version"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing_failure_reason",
+      "file": "missing_failure_reason.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "missing_property",
+            "field": "failure_reason"
+          }
+        ]
+      }
+    },
+    {
+      "name": "server_event",
+      "file": "server_event.json",
+      "project": "marketours",
+      "source": "server",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 0,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "client_server_event",
+      "file": "client_server_event.json",
+      "project": "marketours",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 0,
+        "duplicated": 0,
+        "rejected": 1,
+        "results": [
+          {
+            "index": 0,
+            "status": "rejected",
+            "reason": "invalid_source",
+            "field": "event"
+          }
+        ]
+      }
+    },
+    {
+      "name": "boundary_size_ok",
+      "file": "boundary_size_ok.json",
+      "project": "lumaris",
+      "source": "client",
+      "expect": {
+        "http_status": 200,
+        "accepted": 1,
+        "duplicated": 0,
+        "rejected": 0,
+        "results": [
+          {
+            "index": 0,
+            "status": "accepted"
+          }
+        ]
+      }
+    }
+  ]
+}

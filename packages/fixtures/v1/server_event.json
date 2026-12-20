@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "batch_id": "803ed469-7e13-5cb2-aa4a-92e6bc7c538c",
+  "sent_at": "2026-12-19T08:00:00Z",
+  "context": {
+    "sdk": {
+      "name": "pulse_http",
+      "version": "1.0.0"
+    },
+    "app": {
+      "version": "2.0.0",
+      "build": "200"
+    }
+  },
+  "events": [
+    {
+      "event_id": "395a6e5d-5050-5468-be3e-41cc8c9566f9",
+      "event_version": 1,
+      "subject_ref": "subj_verified_0001",
+      "event": "post_created",
+      "type": "track",
+      "occurred_at": "2026-12-19T07:59:59Z",
+      "properties": {
+        "operation_id": "9a659e1d-a53a-55a0-9c24-f79dba4f438d"
+      }
+    }
+  ]
+}

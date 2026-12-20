@@ -1,0 +1,105 @@
+Pulse G verification 2026-12-20T16:28:11Z
+--- toolchain ---
+go version go1.27.4 darwin/arm64
+v24.14.1
+12.26.0
+Dart SDK version: 3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on "macos_arm64"
+--- fresh migration up/down/up (version 3) ---
+2026/12/21 00:28:12 OK   00001_init.sql (35.93ms)
+2026/12/21 00:28:12 OK   00002_extended.sql (6.95ms)
+2026/12/21 00:28:12 OK   00003_governance.sql (4.51ms)
+2026/12/21 00:28:12 goose: successfully migrated database to version: 3
+2026/12/21 00:28:12 OK   00003_governance.sql (4.07ms)
+2026/12/21 00:28:12 OK   00003_governance.sql (6.42ms)
+2026/12/21 00:28:12 goose: successfully migrated database to version: 3
+exit=0
+--- codegen / schema / dart fixture parity ---
+codegen ok (d066d33a6073)
+exit=0
+fixtures ok: 15 cases, catalog 1.0.0
+exit=0
+dart fixtures ok: 15 cases, catalog 1.0.0
+exit=0
+--- browser SDK tests ---
+✔ 管理端初始路径零采集；从管理端切到用户页后才开始会话与页面事件 (5.786208ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 109.111917
+exit=0
+--- go build/vet/test ---
+?   	pulse/apps/server/cmd/migrate	[no test files]
+?   	pulse/apps/server/cmd/recovery	[no test files]
+?   	pulse/apps/server/cmd/worker	[no test files]
+?   	pulse/apps/server/internal/aggregation	[no test files]
+?   	pulse/apps/server/internal/alerts	[no test files]
+?   	pulse/apps/server/internal/analytics	[no test files]
+?   	pulse/apps/server/internal/app	[no test files]
+ok  	pulse/apps/server/internal/config	(cached)
+?   	pulse/apps/server/internal/httpapi	[no test files]
+ok  	pulse/apps/server/internal/iam	(cached)
+?   	pulse/apps/server/internal/identity	[no test files]
+ok  	pulse/apps/server/internal/ingest	(cached)
+ok  	pulse/apps/server/internal/integration	0.364s
+?   	pulse/apps/server/internal/outbox	[no test files]
+?   	pulse/apps/server/internal/privacy	[no test files]
+?   	pulse/apps/server/internal/project	[no test files]
+ok  	pulse/apps/server/internal/registry	(cached)
+?   	pulse/apps/server/internal/storage	[no test files]
+exit=0
+--- go integration tests (all) ---
+=== RUN   TestIdentityLinkAndTrustedFacts
+--- PASS: TestIdentityLinkAndTrustedFacts (0.08s)
+=== RUN   TestOutboxBusinessTransactionAndDelivery
+--- PASS: TestOutboxBusinessTransactionAndDelivery (0.02s)
+=== RUN   TestInsightsFunnelsRetentionExports
+--- PASS: TestInsightsFunnelsRetentionExports (0.04s)
+=== RUN   TestPathsCohortsDashboardsLayout
+--- PASS: TestPathsCohortsDashboardsLayout (0.03s)
+=== RUN   TestAlertsCapacityRecovery
+--- PASS: TestAlertsCapacityRecovery (0.03s)
+=== RUN   TestP0Pipeline
+--- PASS: TestP0Pipeline (0.05s)
+=== RUN   TestIngestProtocolBoundaries
+--- PASS: TestIngestProtocolBoundaries (0.02s)
+=== RUN   TestPublishedConfigDisablesLateEvents
+--- PASS: TestPublishedConfigDisablesLateEvents (0.02s)
+PASS
+ok  	pulse/apps/server/internal/integration	0.655s
+exit=0
+--- G04 backup/restore/delete-replay drill ---
+deletion_manifest_entries=2 path=/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T//pulse-drill.mlCK0j/pulse-20261220T162817Z.manifest.json
+backup_ok dump=pulse-20261220T162817Z.dump sha256=50fbb13663850309860cd4112a3638ff835be8daf04d8be1734df685b437c464 manifest=pulse-20261220T162817Z.manifest.json retention_days=30
+2026/12/21 00:28:17 goose: no migrations to run. current version: 3
+recovery_gate=pending
+replayed_entries=2
+recovery_verified entries=2 resurrected=0 gate=open at=2026-12-20T16:28:17Z
+restore_ok target=pulse_drill_28229 source_prefix=pulse-20261220T162817Z gate=open
+drill_ok source=pulse target=pulse_drill_28229 stamp=20261220T162817Z
+exit=0
+--- flutter sdk ---
+Analyzing flutter...                                            
+No issues found! (ran in 1.6s)
+00:00 +6: 活动计时使用单调时钟并封顶 600000ms
+00:00 +7: 审计与 ID 生成
+00:00 +8: 客户端端到端：同意后拉取配置、入队、flush 发送与撤回
+00:00 +9: All tests passed!
+exit=0
+--- dashboard ---
+$ pnpm --filter @pulse/dashboard typecheck
+$ tsc -b --pretty
+typecheck_exit=0
+src/pages/project/live-page.tsx:53:5: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+src/pages/project/config-page.tsx:65:7: warning react(set-state-in-effect): Calling setState synchronously within an effect can trigger cascading renders help: Effects should synchronize React with external systems. Calling setState synchronously inside an effect starts another render and is usually unnecessary. Derive the value during render, initialize state directly, or update it from the event that caused the change. Use an effect only when synchronizing with an external system.
+lint_exit=0
+Checking formatting...
+All matched files use Prettier code style!
+format_exit=0
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 376ms
+build_exit=0

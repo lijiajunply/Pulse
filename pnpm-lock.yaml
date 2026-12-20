@@ -267,6 +267,8 @@ importers:
         specifier: ^8.4.3
         version: 8.4.4(@types/node@26.6.12)(jiti@2.7.0)
 
+  sdks/javascript: {}
+
 packages:
 
   '@babel/code-frame@7.29.20':

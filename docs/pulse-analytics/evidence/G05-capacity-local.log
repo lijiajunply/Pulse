@@ -1,0 +1,97 @@
+Pulse local synthetic capacity probe 2026-12-20T16:38:24Z
+environment: local single-instance PostgreSQL 18 + Go API; synthetic data only; 非生产容量报告
+{
+  "probe": "pulse-local-synthetic-capacity",
+  "generated_at": "2026-12-20T16:38:25.945Z",
+  "note": "本机单实例合成数据基线；非生产容量报告，不替代生产压测与成本核算",
+  "config": {
+    "events_requested": 3000,
+    "batch_size": 100,
+    "concurrency": 8,
+    "timezone": "Asia/Shanghai"
+  },
+  "ingest": {
+    "events_accepted": 3000,
+    "batches": 30,
+    "wall_ms": 920.08,
+    "events_per_second": 3260.58,
+    "batch_latency_ms": {
+      "count": 30,
+      "p50": 181.14,
+      "p95": 670.31,
+      "max": 710.88,
+      "avg": 229.02
+    }
+  },
+  "queries_ms": {
+    "overview": {
+      "count": 5,
+      "p50": 8.74,
+      "p95": 12.63,
+      "max": 12.63,
+      "avg": 9.4
+    },
+    "quality": {
+      "count": 5,
+      "p50": 2.09,
+      "p95": 2.76,
+      "max": 2.76,
+      "avg": 2.19
+    },
+    "performance": {
+      "count": 5,
+      "p50": 2.8,
+      "p95": 2.94,
+      "max": 2.94,
+      "avg": 2.79
+    },
+    "trends_miss": {
+      "count": 1,
+      "p50": 3.5,
+      "p95": 3.5,
+      "max": 3.5,
+      "avg": 3.5
+    },
+    "trends_hit": {
+      "count": 4,
+      "p50": 1.21,
+      "p95": 1.55,
+      "max": 1.55,
+      "avg": 1.34
+    },
+    "capacity": {
+      "count": 5,
+      "p50": 4.74,
+      "p95": 6.4,
+      "max": 6.4,
+      "avg": 5.04
+    }
+  },
+  "capacity": {
+    "event_count": 3000,
+    "events_30d": 3000,
+    "estimated_event_bytes": 1462000,
+    "database_bytes": 20780735,
+    "index_bytes": 753664,
+    "wal_bytes": 138829824,
+    "queue_depth": 2,
+    "oldest_pending_seconds": 1.01486,
+    "ingest_latency_p95_ms": 2849759.722,
+    "event_duration_p95_ms": 1474,
+    "connections": {
+      "idle": 5,
+      "in_use": 0,
+      "max_open": 25,
+      "open": 5,
+      "wait_count": 0,
+      "wait_duration_ms": 0
+    },
+    "cost": {
+      "basis": "PULSE_COST_PER_MILLION_USD; 0 表示未配置计费模型",
+      "configured_usd": 0,
+      "estimated_usd": 0,
+      "unit": "per_million_events"
+    }
+  }
+}
+exit=0

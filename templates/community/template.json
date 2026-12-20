@@ -1,0 +1,58 @@
+{
+  "name": "社区模板（MarketOurs）",
+  "version": 1,
+  "description": "突出详情浏览、编辑发布、互动、曝光与可信发帖。",
+  "catalog_template": "marketours",
+  "required_events": [
+    "post_detail_viewed",
+    "post_exposed",
+    "post_publish_completed",
+    "post_liked"
+  ],
+  "highlights": [
+    {
+      "label": "详情浏览",
+      "events": [
+        "post_detail_viewed"
+      ]
+    },
+    {
+      "label": "编辑发布",
+      "events": [
+        "post_publish_completed"
+      ]
+    },
+    {
+      "label": "互动",
+      "events": [
+        "post_liked",
+        "comment_created",
+        "user_followed"
+      ]
+    },
+    {
+      "label": "曝光",
+      "events": [
+        "post_exposed"
+      ]
+    },
+    {
+      "label": "注册/登录",
+      "events": [
+        "register_completed",
+        "login_completed"
+      ]
+    },
+    {
+      "label": "可信发帖",
+      "events": [
+        "post_created"
+      ],
+      "note": "服务端可信事实，不与客户端终态相加"
+    }
+  ],
+  "metric_definitions": {
+    "publish_success_rate": "post_publish_completed success / (success + failed)，按 attempt_id 去重",
+    "exposure_ctr": "有点击的不同 exposure_id / 有效曝光 ID，点击须在曝光之后"
+  }
+}

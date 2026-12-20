@@ -1,0 +1,95 @@
+Session: ses_d6ec3b576ffeB4Tg9xMDM6Vnkq
+Provider/model/variant: opencode-go/deepseek-v4.1-flash#high
+
+Command:
+TMP=$(mktemp -d /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/opencode/pulse-a01-native.XXXXXX)
+{ git ls-files -co --exclude-standard -z; } | tar --null -T - -cf - | tar -xf - -C "$TMP"
+printf 'candidate=%s\n' "$TMP"
+if [ ! -e "$TMP/apps/server/.env" ] && [ ! -e "$TMP/apps/dashboard/.env.local" ] && [ ! -e "$TMP/node_modules" ] && [ ! -e "$TMP/apps/dashboard/node_modules" ] && [ ! -e "$TMP/apps/dashboard/dist" ]; then
+  echo "candidate_clean_inputs=ok"
+else
+  echo "candidate_clean_inputs=failed"
+fi
+cd "$TMP/apps/server"
+GOTOOLCHAIN=local go version
+GOTOOLCHAIN=local go build ./...
+echo "go_build_exit=$?"
+GOTOOLCHAIN=local go vet ./...
+echo "go_vet_exit=$?"
+GOTOOLCHAIN=local go test ./...
+echo "go_test_exit=$?"
+cd "$TMP"
+pnpm install --frozen-lockfile --ignore-scripts
+echo "pnpm_install_exit=$?"
+pnpm dashboard:typecheck
+echo "dashboard_typecheck_exit=$?"
+pnpm dashboard:lint
+echo "dashboard_lint_exit=$?"
+pnpm dashboard:format:check
+echo "dashboard_format_check_exit=$?"
+pnpm dashboard:build
+echo "dashboard_build_exit=$?"
+printf '%s\n' "$TMP" > /private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/opencode/pulse-a01-native-path
+
+Output:
+candidate=/private/var/folders/tq/24mgh4b95kj3slgznc63z76c0000gn/T/opencode/pulse-a01-native.JCjgNU
+candidate_clean_inputs=ok
+go version go1.27.4 darwin/arm64
+go_build_exit=0
+go_vet_exit=0
+?   	pulse/apps/server/cmd/api	[no test files]
+?   	pulse/apps/server/cmd/migrate	[no test files]
+?   	pulse/apps/server/cmd/worker	[no test files]
+?   	pulse/apps/server/internal/aggregation	[no test files]
+?   	pulse/apps/server/internal/analytics	[no test files]
+?   	pulse/apps/server/internal/config	[no test files]
+?   	pulse/apps/server/internal/iam	[no test files]
+?   	pulse/apps/server/internal/ingest	[no test files]
+?   	pulse/apps/server/internal/privacy	[no test files]
+?   	pulse/apps/server/internal/project	[no test files]
+?   	pulse/apps/server/internal/registry	[no test files]
+?   	pulse/apps/server/internal/storage	[no test files]
+go_test_exit=0
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 349, reused 349, downloaded 0, added 349, done
+Packages: +349 (100% reused)
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+✓ Lockfile passes supply-chain policies
+· Lockfile is up to date, resolution step is skipped
+
+Packages awaiting approval:
+  @tanstack/react-table  skills
+
+Run "pnpm approve" to review the packages awaiting approval.
+Done in 874ms using pnpm v12.26.0
+pnpm_install_exit=0
+$ pnpm --filter @pulse/dashboard typecheck
+$ tsc -b --pretty
+dashboard_typecheck_exit=0
+$ pnpm --filter @pulse/dashboard lint
+$ oxlint
+dashboard_lint_exit=0
+$ pnpm --filter @pulse/dashboard format:check
+$ prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+dashboard_format_check_exit=0
+$ pnpm --filter @pulse/dashboard build
+$ tsc -b && vite build
+vite v8.4.4 building client environment for production...
+transforming...
+✓ 2476 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.55 kB │ gzip:   0.37 kB
+dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2    7.42 kB
+dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2      8.00 kB
+dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2       15.08 kB
+dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2      16.51 kB
+dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2          29.40 kB
+dist/assets/index-BKCoB2Fn.css                              61.38 kB │ gzip:  10.72 kB
+dist/assets/index-CKZiL4bE.js                              440.25 kB │ gzip: 140.33 kB
+
+✓ built in 232ms
+dashboard_build_exit=0

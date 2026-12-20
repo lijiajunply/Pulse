@@ -1,0 +1,23 @@
+Pulse E02/E04 adapters verification 2026-12-20T16:39:40Z
+--- E02 MarketOurs Web adapter + JS SDK tests ---
+✔ 曝光计时：可见面积≥50% 且连续 1000ms，后台/离屏重置，内容键去重与刷新 (0.184083ms)
+✔ 配置只能收窄本地范围、拒绝旧 revision、过期暂停新增、采样分桶固定 (0.170084ms)
+✔ 多 Tab 撤回同步：广播后其他标签页停止采集并清空队列与身份 (11.960542ms)
+✔ 管理端初始路径零采集；从管理端切到用户页后才开始会话与页面事件 (7.039166ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 119.103583
+exit=0
+--- real Chrome IndexedDB regression ---
+browser_indexeddb_check=ok tests=19 chrome=/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+exit=0
+--- E04 C# SQLite outbox transaction/delivery semantics ---
+csharp_outbox_sqlite_ok tests=15 provider=Microsoft.Data.Sqlite file=temp
+exit=0
+--- E03/E04 Go Postgres integration tests ---
+see G05-final-verification.log: TestIdentityLinkAndTrustedFacts / TestOutboxBusinessTransactionAndDelivery

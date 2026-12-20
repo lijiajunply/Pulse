@@ -19,6 +19,18 @@ type Config struct {
 	CORSAllowOrigins []string
 	DB               DBConfig
 	Worker           WorkerConfig
+	Auth             AuthConfig
+	Ingest           IngestConfig
+}
+
+type AuthConfig struct {
+	SessionSecret string
+	DevAuth       bool
+}
+
+type IngestConfig struct {
+	RateLimitPerMinute int
+	DedupDays          int
 }
 
 type DBConfig struct {
@@ -73,6 +85,24 @@ func Load() (*Config, error) {
 	if cfg.Worker.PollInterval, err = envDuration("WORKER_POLL_INTERVAL", 5*time.Second); err != nil {
 		return nil, err
 	}
+	cfg.Auth.SessionSecret = env("ADMIN_SESSION_SECRET", "pulse-dev-session-secret-change-me")
+	cfg.Auth.DevAuth = cfg.Env == "development" || cfg.Env == "test"
+	if raw, ok := os.LookupEnv("DEV_AUTH_ENABLED"); ok && raw != "" {
+		v, err := strconv.ParseBool(raw)
+		if err != nil {
+			return nil, fmt.Errorf("config: DEV_AUTH_ENABLED=%q 不是合法布尔值", raw)
+		}
+		if v && cfg.Env == "production" {
+			return nil, fmt.Errorf("config: 生产环境禁止启用本地替代身份")
+		}
+		cfg.Auth.DevAuth = v
+	}
+	if cfg.Ingest.RateLimitPerMinute, err = envInt("INGEST_RATE_LIMIT_PER_MINUTE", 600); err != nil {
+		return nil, err
+	}
+	if cfg.Ingest.DedupDays, err = envInt("INGEST_DEDUP_DAYS", 14); err != nil {
+		return nil, err
+	}
 
 	if err := cfg.validate(); err != nil {
 		return nil, err
@@ -118,6 +148,15 @@ func (c *Config) validate() error {
 	}
 	if c.Worker.PollInterval <= 0 {
 		return fmt.Errorf("config: WORKER_POLL_INTERVAL 必须大于 0")
+	}
+	if c.Auth.SessionSecret == "" || len(c.Auth.SessionSecret) < 16 {
+		return fmt.Errorf("config: ADMIN_SESSION_SECRET 至少 16 字节")
+	}
+	if c.Ingest.RateLimitPerMinute <= 0 {
+		return fmt.Errorf("config: INGEST_RATE_LIMIT_PER_MINUTE 必须大于 0")
+	}
+	if c.Ingest.DedupDays < 14 {
+		return fmt.Errorf("config: INGEST_DEDUP_DAYS 不能小于 14")
 	}
 	switch c.GinMode {
 	case "debug", "release", "test":

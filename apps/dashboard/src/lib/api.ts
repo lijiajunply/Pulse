@@ -30,6 +30,14 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const url = buildUrl(path, query)
   const requestHeaders = new Headers(headers)
   requestHeaders.set('Accept', 'application/json')
+  const method = (init.method ?? 'GET').toUpperCase()
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && typeof document !== 'undefined') {
+    const csrf = document.cookie
+      .split('; ')
+      .find((item) => item.startsWith('pulse_csrf='))
+      ?.split('=')[1]
+    if (csrf) requestHeaders.set('X-CSRF-Token', decodeURIComponent(csrf))
+  }
 
   let requestBody: BodyInit | undefined
   if (body !== undefined) {

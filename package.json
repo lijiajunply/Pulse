@@ -9,6 +9,16 @@
     "dashboard:typecheck": "pnpm --filter @pulse/dashboard typecheck",
     "dashboard:lint": "pnpm --filter @pulse/dashboard lint",
     "dashboard:format": "pnpm --filter @pulse/dashboard format",
-    "dashboard:format:check": "pnpm --filter @pulse/dashboard format:check"
-  }
+    "dashboard:format:check": "pnpm --filter @pulse/dashboard format:check",
+    "codegen": "node packages/codegen/generate.mjs",
+    "codegen:check": "node packages/codegen/generate.mjs --check",
+    "schema:check": "node packages/schema/scripts/check-fixtures.mjs",
+    "fixtures:check": "node packages/schema/scripts/check-fixtures.mjs",
+    "sdk:js:test": "node --test sdks/javascript/test/*.test.mjs",
+    "sdk:dart:check": "dart run sdks/flutter/tool/check_fixtures.dart",
+    "sdk:js:browser-check": "node sdks/javascript/tool/check-indexeddb-browser.mjs",
+    "capacity:probe": "node tools/capacity-probe.mjs",
+    "adapters:outbox": "dotnet run --project examples/marketours/api/outbox/MarketOurs.Outbox.csproj"
+  },
+  "type": "module"
 }

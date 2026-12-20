@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pulse.local/schema/v1/batch.schema.json",
+  "title": "Pulse v1 采集批次信封",
+  "description": "事件级属性约束由 catalog.json 驱动；本 schema 固定信封、条件字段、时间与体积边界。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "batch_id", "sent_at", "context", "events"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "batch_id": { "type": "string", "format": "uuid" },
+    "sent_at": { "type": "string", "format": "date-time" },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sdk", "app"],
+      "properties": {
+        "sdk": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "enum": ["pulse_flutter", "pulse_web", "pulse_http"] },
+            "version": { "type": "string", "minLength": 1, "maxLength": 32 }
+          }
+        },
+        "app": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "build"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "build": { "type": "string", "minLength": 1, "maxLength": 32 }
+          }
+        },
+        "device": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["platform"],
+          "properties": {
+            "platform": { "enum": ["ios", "android", "macos", "windows", "linux", "web"] },
+            "os_version": { "type": "string", "minLength": 1, "maxLength": 32 },
+            "device_type": { "enum": ["phone", "tablet", "desktop", "other"] },
+            "locale": { "enum": ["zh_CN", "zh_TW", "en_US", "en_GB", "ja_JP", "ko_KR", "fr_FR", "de_DE"] }
+          }
+        },
+        "config_version": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/event" }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "event_version", "event", "type", "occurred_at"],
+      "properties": {
+        "event_id": { "$ref": "#/$defs/uuid" },
+        "event_version": { "type": "integer", "minimum": 1 },
+        "anonymous_id": { "$ref": "#/$defs/uuid" },
+        "session_id": { "$ref": "#/$defs/uuid" },
+        "sequence": { "type": "integer", "minimum": 0 },
+        "subject_ref": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{7,127}$" },
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        "type": { "enum": ["lifecycle", "page", "track", "exposure", "performance", "error"] },
+        "occurred_at": { "type": "string", "format": "date-time" },
+        "properties": {
+          "type": "object",
+          "maxProperties": 30,
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "boolean" },
+              { "type": "number" },
+              { "type": "string", "maxLength": 32 }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

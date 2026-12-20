@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "batch_id": "07d7891c-310a-5e86-945a-4dfc2c8e7091",
+  "sent_at": "2026-12-19T08:00:00Z",
+  "context": {
+    "sdk": {
+      "name": "pulse_flutter",
+      "version": "1.0.0"
+    },
+    "app": {
+      "version": "1.5.0",
+      "build": "128"
+    },
+    "device": {
+      "platform": "ios",
+      "os_version": "26",
+      "device_type": "phone",
+      "locale": "zh_CN"
+    },
+    "config_version": 12
+  },
+  "events": [
+    {
+      "event_id": "08bba6db-2069-5a3f-aeb3-285c747d7369",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 0,
+      "event": "app_startup_completed",
+      "type": "performance",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "duration_ms": 412
+      }
+    },
+    {
+      "event_id": "d3ad026e-99bb-5979-9c98-5a87622f6e54",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 1,
+      "event": "not_registered",
+      "type": "track",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {}
+    },
+    {
+      "event_id": "1d15c1ca-8d58-52ed-ae67-7cae8ed322ad",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 2,
+      "event": "app_opened",
+      "type": "lifecycle",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "entry_source": "home"
+      }
+    },
+    {
+      "event_id": "a09ca96d-bd7a-526f-9012-62e918bb7f2e",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 3,
+      "event": "screen_viewed",
+      "type": "page",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "screen_name": "home",
+        "entry_source": "unknown_place"
+      }
+    },
+    {
+      "event_id": "df9966a9-341d-5f35-8bd4-d7d6b01ef04c",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 4,
+      "event": "app_startup_completed",
+      "type": "performance",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "duration_ms": 100,
+        "email": "a@example.invalid"
+      }
+    },
+    {
+      "event_id": "9b04f1ed-638a-5f61-b460-e9d49c9e7901",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 5,
+      "event": "app_startup_completed",
+      "type": "performance",
+      "occurred_at": "2026-12-19T07:59:58Z",
+      "properties": {
+        "duration_ms": "fast"
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "batch_id": "218063b5-3599-51e6-b3c9-93a2e0ea946f",
+  "sent_at": "2026-12-19T08:00:00Z",
+  "context": {
+    "sdk": {
+      "name": "pulse_flutter",
+      "version": "1.0.0"
+    },
+    "app": {
+      "version": "1.5.0",
+      "build": "128"
+    },
+    "device": {
+      "platform": "ios",
+      "os_version": "26",
+      "device_type": "phone",
+      "locale": "zh_CN"
+    },
+    "config_version": 12
+  },
+  "events": [
+    {
+      "event_id": "f13115d2-ec69-5efd-bc00-888cabb37092",
+      "event_version": 1,
+      "anonymous_id": "e0136bea-43b7-52eb-8916-29b9223a64ca",
+      "session_id": "ac6efbe3-6f08-567d-94af-c88827c542fd",
+      "sequence": 1,
+      "event": "course_import_completed",
+      "type": "track",
+      "occurred_at": "2026-12-19T07:59:50Z",
+      "properties": {
+        "attempt_id": "7c299b91-a794-545f-834b-fe4dc98f4b72",
+        "result": "failed",
+        "duration_ms": 100,
+        "source": "html"
+      }
+    }
+  ]
+}

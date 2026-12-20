@@ -59,14 +59,22 @@ apps/dashboard/.vite/
 .pub/
 **/build/
 
+# ---------- .NET / C# 构建产物 ----------
+**/obj/
+**/bin/Debug/
+**/bin/Release/
+
 # ---------- 日志与运行时数据 ----------
 *.log
+# 脱敏验收证据日志需要纳入版本控制
+!docs/pulse-analytics/evidence/*.log
 logs/
 *.pid
 *.sock
 data/
 uploads/
-storage/
+# 仅忽略仓库根目录运行期存储；保留 apps/server/internal/storage 源码
+/storage/
 
 # ---------- 证书与密钥 ----------
 *.pem

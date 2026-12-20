@@ -1,0 +1,49 @@
+{
+  "name": "通用分析模板",
+  "version": 1,
+  "description": "适用于大多数产品的活跃、新增、事件、性能与数据质量概览。",
+  "catalog_template": null,
+  "required_events": [
+    "app_first_opened",
+    "app_opened",
+    "screen_viewed"
+  ],
+  "highlights": [
+    {
+      "label": "DAU/WAU/MAU",
+      "metrics": [
+        "dau",
+        "wau",
+        "mau"
+      ],
+      "events": [
+        "app_opened",
+        "screen_viewed"
+      ]
+    },
+    {
+      "label": "新增实例",
+      "metrics": [
+        "new_installs"
+      ],
+      "events": [
+        "app_first_opened"
+      ]
+    },
+    {
+      "label": "性能",
+      "metrics": [
+        "performance.p50_ms",
+        "performance.p95_ms"
+      ],
+      "events": [
+        "app_startup_completed"
+      ]
+    }
+  ],
+  "metric_definitions": {
+    "dau": "自然日去重实例（前台会话/可见页面/主动交互）",
+    "wau": "截至窗口末 7 自然日去重实例集合",
+    "mau": "截至窗口末 30 自然日去重实例集合"
+  }
+}
